@@ -1,48 +1,24 @@
-# This is a simple Semaphore configuration file
-# For more information about Semaphore configuration visit:
-# https://docs.semaphoreci.com/reference/pipeline-yaml-reference/
+version: v1.0
+name: Initial Pipeline
 
-version: v1.0  # Semaphore configuration version
-name: "🎯 Simple CI Pipeline"  # Pipeline display name
-
-# Define the machine type and OS image
 agent:
   machine:
-    type: f1-standard-2
-    os_image: ubuntu2404
+    type: s1-ubuntu
 
-# Configure when to stop the pipeline early
-fail_fast:
-  stop:
-    when: branch != 'main'  # Stop all blocks if a job fails on non-main branches
-auto_cancel:
-  running:
-    when: branch != 'main'  # Cancel running pipelines on non-main branches
-  queued:
-    when: branch = 'main'   # Cancel queued pipelines on main branch
-
-# Pipeline blocks represent groups of jobs that can run in parallel
 blocks:
-  # Block for testing
-  - name: "🧪 Test"
-    dependencies: []
+  - name: Docker build
     task:
+      secrets:
+        - name: docker-credentials
       jobs:
-        - name: "🟢 Run Tests"
+        - name: Docker build
           commands:
-            - echo "Checking out code..."
-            - echo "Installing dependencies..."
-            - echo "Running test suite..."
-            - echo "Tests completed successfully!"
-
-  # Block for deployment
-  - name: "🚀 Deploy"
-    dependencies: ["🧪 Test"]  # Only deploy if tests pass
-    task:
-      jobs:
-        - name: "📦 Deploy to Production"
-          commands:
-            - echo "Building application..."
-            - echo "Running security checks..."
-            - echo "Deploying to production..."
-            - echo "Deployment completed successfully!"
+            - echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
+            - docker pull $DOCKER_USERNAME/app:latest || true
+            - docker build
+                --cache-from $DOCKER_USERNAME/app:latest
+                -t $DOCKER_USERNAME/app:$SEMAPHORE_GIT_SHA
+                -t $DOCKER_USERNAME/app:latest
+                7-pipeline/
+            - docker push $DOCKER_USERNAME/app:$SEMAPHORE_GIT_SHA
+            - docker push $DOCKER_USERNAME/app:latest
