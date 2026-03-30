@@ -20,3 +20,6 @@ blocks:
             - 'docker build --cache-from $DOCKER_USERNAME/app:latest -t $DOCKER_USERNAME/app:$SEMAPHORE_GIT_SHA -t $DOCKER_USERNAME/app:latest 7-pipeline/'
             - 'docker push $DOCKER_USERNAME/app:$SEMAPHORE_GIT_SHA'
             - 'docker push $DOCKER_USERNAME/app:latest'
+      prologue:
+        commands:
+          - checkout
